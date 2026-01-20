@@ -6,7 +6,6 @@
 
 "use strict";
 
-const _ = require("lodash");
 const { isFunction, isString, match } = require("../utils");
 
 module.exports = function actionHookMiddleware(broker) {
@@ -40,19 +39,18 @@ module.exports = function actionHookMiddleware(broker) {
 	 * @returns
 	 */
 	function sanitizeHooks(hooks, service) {
-		if (isString(hooks)) return service && isFunction(service[hooks]) ? service[hooks] : null;
+		const resolveHook = (hook) => isString(hook) && service && isFunction(service[hook]) ? service[hook] : hook;
 
-		if (Array.isArray(hooks)) {
-			return _.compact(
-				hooks.map(h => {
-					if (isString(h)) return service && isFunction(service[h]) ? service[h] : null;
-
-					return h;
-				})
-			);
+		if (!Array.isArray(hooks)) {
+			return resolveHook(hooks);
 		}
 
-		return hooks;
+		const resolved = [];
+		for (const hook of hooks) {
+			const resolvedHook = resolveHook(hook);
+			if (resolvedHook) resolved.push(resolvedHook);
+		}
+		return resolved;
 	}
 
 	function wrapActionHookMiddleware(handler, action) {
